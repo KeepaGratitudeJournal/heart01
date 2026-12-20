@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摺紙大冒險 - 摺出我的暖心愛心</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #FFF5F5;
+      --card-bg: #FFFFFF;
+      --primary: #E11D48;
+      --primary-hover: #BE123C;
+      --success: #10B981;
+      --success-hover: #059669;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #FCE7F3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 12px; }
+
+    .game-container {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: 0 10px 25px -5px rgba(225, 29, 72, 0.08);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-bar {
+      padding: 16px 20px;
+      background: #FFF1F2;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .header-info { display: flex; justify-content: space-between; align-items: center; }
+    .stage-badge {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #FFE4E6;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .file-btn {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      background: white;
+      border: 1px solid #FBCFE8;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .progress-dot {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: #FCE7F3;
+      transition: background 0.3s ease;
+    }
+    .progress-dot.active { background: var(--primary); }
+    .progress-dot.completed { background: var(--success); }
+
+    .video-area {
+      position: relative;
+      width: 100%;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .loop-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+
+    .content-area {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .step-text {
+      text-align: center;
+    }
+    .step-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #1E293B;
+    }
+    .step-desc {
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      outline: none;
+      border-radius: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .btn-prev {
+      background: #F1F5F9;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .btn-prev:hover { background: #E2E8F0; }
+    .btn-done {
+      background: var(--success);
+      color: white;
+      flex: 2;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+    .btn-done:hover {
+      background: var(--success-hover);
+      transform: translateY(-1px);
+    }
+
+    .finish-screen {
+      display: none;
+      padding: 40px 20px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .trophy { font-size: 4rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <div class="header-bar">
+      <div class="header-info">
+        <span class="stage-badge" id="stageBadge">關卡 1 / 12</span>
+        <button class="file-btn" onclick="document.getElementById('fileInput').click()">📁 本機選取 12 部影片</button>
+        <input type="file" id="fileInput" multiple accept="video/mp4,video/*" style="display:none;" onchange="handleFileSelect(event)">
+      </div>
+      <div class="progress-track" id="progressTrack"></div>
+    </div>
+
+    <div class="video-area" id="videoWrapper">
+      <span class="loop-tag">🔄 循環播放中</span>
+      <video id="stepVideo" autoplay loop muted playsinline controls>
+        您的瀏覽器不支援 HTML5 影片。
+      </video>
+    </div>
+
+    <div class="content-area" id="interactiveArea">
+      <div class="step-text">
+        <h2 class="step-title" id="stepTitle">步驟 1</h2>
+        <p class="step-desc" id="stepDesc">請跟著上方影片動作，完成後點選「我完成了！」進入下一步！</p>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-prev" id="btnPrev" onclick="prevStep()">⬅ 上一步</button>
+        <button class="btn btn-done" id="btnDone" onclick="completeStep()">✨ 我完成了！</button>
+      </div>
+    </div>
+
+    <div class="finish-screen" id="finishScreen">
+      <div class="trophy">💖</div>
+      <h2>太厲害了！愛心完成了！</h2>
+      <p style="color: var(--text-muted); font-size: 1.05rem;">你已經成功完成了全部 12 個摺愛心步驟！<br>快把這顆暖呼呼的愛心收進樂觀百寶盒裡吧！</p>
+      <button class="btn btn-done" style="margin-top: 16px; width: 200px;" onclick="restartGame()">🔄 再摺一顆</button>
+    </div>
+  </div>
+
+  <script>
+    const stepsData = [
+      { step: 1, title: "步驟 1：", desc: "將紙上下對摺。", videoSrc: "heart1.mp4" },
+      { step: 2, title: "步驟 2：", desc: "將紙左右對摺。", videoSrc: "heart2.mp4" },
+      { step: 3, title: "步驟 3：", desc: "將紙轉成菱形，上下對折。", videoSrc: "heart3.mp4" },
+      { step: 4, title: "步驟 4：", desc: "維持菱形，左右對折後，先不打開喔！", videoSrc: "heart4.mp4" },
+      { step: 5, title: "步驟 5：", desc: "尖角朝下，把右側口袋撐開順著中線往下壓平。", videoSrc: "heart5.mp4" },
+      { step: 6, title: "步驟 6：", desc: "翻到背面，用同樣方式把左側口袋撐開壓平，變成小正方形。", videoSrc: "heart6.mp4" },
+      { step: 7, title: "步驟 7：", desc: "開口朝上，將正面下方的尖角往上摺到頂端。", videoSrc: "heart7.mp4" },
+      { step: 8, title: "步驟 8：", desc: "翻到背面，一樣將下方的尖角往上摺到頂端。", videoSrc: "heart8.mp4" },
+      { step: 9, title: "步驟 9：", desc: "把右上方的尖角往內往下摺，對齊中間水平線。", videoSrc: "heart9.mp4" },
+      { step: 10, title: "步驟 10：", desc: "同樣把左上方的尖角往下摺，愛心形狀出現囉！", videoSrc: "heart10.mp4" },
+      { step: 11, title: "步驟 11：", desc: "把愛心頂端左右兩個尖角分別往下摺一點點，讓弧度更圓潤", videoSrc: "heart11.mp4" },
+      { step: 12, title: "步驟 12：", desc: "把愛心左右兩邊的小尖角也稍微往內摺一點點，你的愛心就完成啦！", videoSrc: "heart12.mp4" }
+    ];
+
+    let currentStep = 0;
+    const totalSteps = stepsData.length;
+
+    const video = document.getElementById("stepVideo");
+    const stageBadge = document.getElementById("stageBadge");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepDesc = document.getElementById("stepDesc");
+    const btnPrev = document.getElementById("btnPrev");
+    const progressTrack = document.getElementById("progressTrack");
+    const interactiveArea = document.getElementById("interactiveArea");
+    const videoWrapper = document.getElementById("videoWrapper");
+    const finishScreen = document.getElementById("finishScreen");
+
+    function initProgress() {
+      progressTrack.innerHTML = "";
+      for (let i = 0; i < totalSteps; i++) {
+        const dot = document.createElement("div");
+        dot.className = "progress-dot";
+        progressTrack.appendChild(dot);
+      }
+      renderStep();
+    }
+
+    function renderStep() {
+      const data = stepsData[currentStep];
+      stageBadge.textContent = `關卡 ${currentStep + 1} / ${totalSteps}`;
+      stepTitle.textContent = data.title;
+      stepDesc.textContent = data.desc || "請跟著上方影片動作，完成後點選「我完成了！」進入下一步！";
+      
+      if (data.videoBlobUrl) {
+        video.src = data.videoBlobUrl;
+      } else {
+        video.src = data.videoSrc;
+      }
+      video.play().catch(() => {});
+
+      const dots = progressTrack.children;
+      for (let i = 0; i < totalSteps; i++) {
+        dots[i].className = "progress-dot";
+        if (i < currentStep) dots[i].classList.add("completed");
+        if (i === currentStep) dots[i].classList.add("active");
+      }
+
+      btnPrev.style.visibility = currentStep === 0 ? "hidden" : "visible";
+    }
+
+    function completeStep() {
+      confetti({
+        particleCount: 70,
+        spread: 60
