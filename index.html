@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>摺出小小暖心的愛心</title>
+  <title>摺出小小溫暖的愛心</title>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
@@ -100,6 +100,22 @@
       border-radius: 6px;
       backdrop-filter: blur(4px);
       pointer-events: none;
+      z-index: 2;
+    }
+    .video-error {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      color: #FFFFFF;
+      padding: 20px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      z-index: 3;
     }
 
     .content-area {
@@ -183,9 +199,14 @@
 
     <div class="video-area" id="videoWrapper">
       <span class="loop-tag">🔄 循環播放中</span>
-      <video id="stepVideo" autoplay loop muted playsinline controls>
+      <video id="stepVideo" autoplay loop muted playsinline controls preload="auto">
         您的瀏覽器不支援 HTML5 影片。
       </video>
+      <div class="video-error" id="videoError">
+        <div style="font-size: 1.5rem;">⚠️</div>
+        <div>無法載入影片：<strong id="errorFileName"></strong></div>
+        <div style="font-size: 0.85rem; color: #CBD5E1;">請確認檔案是否已上傳且編碼為 H.264 (MP4)</div>
+      </div>
     </div>
 
     <div class="content-area" id="interactiveArea">
@@ -210,24 +231,26 @@
 
   <script>
     const stepsData = [
-      { step: 1, title: "步驟 1：", desc: "將紙上下對摺。", videoSrc: "heart1.mp4" },
-      { step: 2, title: "步驟 2：", desc: "將紙左右對摺。", videoSrc: "heart2.mp4" },
-      { step: 3, title: "步驟 3：", desc: "將紙轉成菱形，上下對折。", videoSrc: "heart3.mp4" },
-      { step: 4, title: "步驟 4：", desc: "維持菱形，左右對折後，先不打開喔！", videoSrc: "heart4.mp4" },
-      { step: 5, title: "步驟 5：", desc: "尖角朝下，把右側口袋撐開順著中線往下壓平。", videoSrc: "heart5.mp4" },
-      { step: 6, title: "步驟 6：", desc: "翻到背面，用同樣方式把左側口袋撐開壓平，變成小正方形。", videoSrc: "heart6.mp4" },
-      { step: 7, title: "步驟 7：", desc: "開口朝上，將正面下方的尖角往上摺到頂端。", videoSrc: "heart7.mp4" },
-      { step: 8, title: "步驟 8：", desc: "翻到背面，這次將尖角往下摺到頂端。", videoSrc: "heart8.mp4" },
-      { step: 9, title: "步驟 9：", desc: "把右上方的尖角往內往下摺，對齊中間水平線。", videoSrc: "heart9.mp4" },
-      { step: 10, title: "步驟 10：", desc: "同樣把左上方的尖角往下摺，愛心形狀出現囉！", videoSrc: "heart10.mp4" },
-      { step: 11, title: "步驟 11：", desc: "把愛心頂端左右兩個尖角分別往下摺一點點，讓弧度更圓潤", videoSrc: "heart11.mp4" },
-      { step: 12, title: "步驟 12：", desc: "把愛心左右兩邊的小尖角也稍微往內摺一點點，你的愛心就完成啦！", videoSrc: "heart12.mp4" }
+      { step: 1, title: "步驟 1：", desc: "將紙上下對摺。", videoSrc: "./heart1.mp4" },
+      { step: 2, title: "步驟 2：", desc: "將紙左右對摺。", videoSrc: "./heart2.mp4" },
+      { step: 3, title: "步驟 3：", desc: "將紙轉成菱形，上下對折。", videoSrc: "./heart3.mp4" },
+      { step: 4, title: "步驟 4：", desc: "維持菱形，左右對折後，先不打開喔！", videoSrc: "./heart4.mp4" },
+      { step: 5, title: "步驟 5：", desc: "尖角朝下，把右側口袋撐開順著中線往下壓平。", videoSrc: "./heart5.mp4" },
+      { step: 6, title: "步驟 6：", desc: "翻到背面，用同樣方式把左側口袋撐開壓平，變成小正方形。", videoSrc: "./heart6.mp4" },
+      { step: 7, title: "步驟 7：", desc: "開口朝上，將正面下方的尖角往上摺到頂端。", videoSrc: "./heart7.mp4" },
+      { step: 8, title: "步驟 8：", desc: "翻到背面，一樣將下方的尖角往上摺到頂端。", videoSrc: "./heart8.mp4" },
+      { step: 9, title: "步驟 9：", desc: "把右上方的尖角往內往下摺，對齊中間水平線。", videoSrc: "./heart9.mp4" },
+      { step: 10, title: "步驟 10：", desc: "同樣把左上方的尖角往下摺，愛心形狀出現囉！", videoSrc: "./heart10.mp4" },
+      { step: 11, title: "步驟 11：", desc: "把愛心頂端左右兩個尖角分別往下摺一點點，讓弧度更圓潤", videoSrc: "./heart11.mp4" },
+      { step: 12, title: "步驟 12：", desc: "把愛心左右兩邊的小尖角也稍微往內摺一點點，你的愛心就完成啦！", videoSrc: "./heart12.mp4" }
     ];
 
     let currentStep = 0;
     const totalSteps = stepsData.length;
 
     const video = document.getElementById("stepVideo");
+    const videoError = document.getElementById("videoError");
+    const errorFileName = document.getElementById("errorFileName");
     const stageBadge = document.getElementById("stageBadge");
     const stepTitle = document.getElementById("stepTitle");
     const stepDesc = document.getElementById("stepDesc");
@@ -236,6 +259,16 @@
     const interactiveArea = document.getElementById("interactiveArea");
     const videoWrapper = document.getElementById("videoWrapper");
     const finishScreen = document.getElementById("finishScreen");
+
+    video.addEventListener("error", () => {
+      const data = stepsData[currentStep];
+      errorFileName.textContent = data ? data.videoSrc : "";
+      videoError.style.display = "flex";
+    });
+
+    video.addEventListener("loadeddata", () => {
+      videoError.style.display = "none";
+    });
 
     function initProgress() {
       progressTrack.innerHTML = "";
@@ -252,12 +285,11 @@
       stageBadge.textContent = `關卡 ${currentStep + 1} / ${totalSteps}`;
       stepTitle.textContent = data.title;
       stepDesc.textContent = data.desc || "請跟著上方影片動作，完成後點選「我完成了！」進入下一步！";
-      
-      if (data.videoBlobUrl) {
-        video.src = data.videoBlobUrl;
-      } else {
-        video.src = data.videoSrc;
-      }
+
+      videoError.style.display = "none";
+      const src = data.videoBlobUrl ? data.videoBlobUrl : data.videoSrc;
+      video.src = src;
+      video.load();
       video.play().catch(() => {});
 
       const dots = progressTrack.children;
@@ -273,4 +305,64 @@
     function completeStep() {
       confetti({
         particleCount: 70,
-        spread: 60
+        spread: 60,
+        origin: { y: 0.8 }
+      });
+
+      if (currentStep < totalSteps - 1) {
+        currentStep++;
+        renderStep();
+      } else {
+        triggerVictory();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        renderStep();
+      }
+    }
+
+    function triggerVictory() {
+      videoWrapper.style.display = "none";
+      interactiveArea.style.display = "none";
+      finishScreen.style.display = "flex";
+
+      var duration = 3 * 1000;
+      var end = Date.now() + duration;
+      (function frame() {
+        confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+        confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      }());
+    }
+
+    function restartGame() {
+      currentStep = 0;
+      videoWrapper.style.display = "flex";
+      interactiveArea.style.display = "flex";
+      finishScreen.style.display = "none";
+      renderStep();
+    }
+
+    function handleFileSelect(event) {
+      const files = Array.from(event.target.files);
+      if (files.length === 0) return;
+
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+      files.slice(0, totalSteps).forEach((file, index) => {
+        if (stepsData[index]) {
+          stepsData[index].videoBlobUrl = URL.createObjectURL(file);
+        }
+      });
+
+      alert(`已成功匯入 ${Math.min(files.length, totalSteps)} 段影片！`);
+      renderStep();
+    }
+
+    initProgress();
+  </script>
+</body>
+</html>
